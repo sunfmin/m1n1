@@ -116,6 +116,8 @@ static dart_dev_t *usb_dart_init(u32 idx)
     char path[48];
 
     snprintf(path, sizeof(path), FMT_DART_MAPPER_PATH, idx, idx);
+    if (adt_path_offset(adt, path) < 0)
+        snprintf(path, sizeof(path), "/arm-io/dart-usb%u/mapper-usb-drd%u", idx, idx);
     usb_bare_path(path, sizeof(path), "/arm-io/dart-usb/mapper-usb-drd", idx);
     mapper_offset = adt_path_offset(adt, path);
     if (mapper_offset < 0) {
@@ -159,9 +161,10 @@ static int usb_drd_get_regs(u32 idx, struct usb_drd_regs *regs)
         return -1;
     }
 
-    regs->ausb = adt_is_compatible(adt, adt_phy_offset, "atc-phy,t8030");
+    regs->ausb = adt_is_compatible(adt, adt_phy_offset, "atc-phy,t8030") ||
+                 adt_is_compatible(adt, adt_phy_offset, "atc-phy,t8027");
     if (adt_get_reg(adt, adt_phy_path, "reg", regs->ausb ? 1 : 0, &regs->atc, NULL) < 0) {
-        printf("usb: Error getting reg with index 0 for %s.\n", phy_path);
+        printf("usb: Error getting reg with index %d for %s.\n", regs->ausb ? 1 : 0, phy_path);
         return -1;
     }
     if (adt_get_reg(adt, adt_drd_path, "reg", 0, &regs->drd_regs, NULL) < 0) {
